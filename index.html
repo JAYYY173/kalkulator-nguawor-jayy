@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Nguawor Jay</title>
+<style>
+*{box-sizing:border-box;font-family:monospace;margin:0;padding:0;}
+body{height:100vh;background:black;display:flex;justify-content:center;align-items:center;overflow:hidden;}
+.calc{width:320px;padding:18px;border-radius:40px;position:relative;z-index:2;transition:0.5s;}
+#display{
+  width:100%;
+  height:120px;
+  color:white;
+  font-size:48px;
+  text-align:right;
+  padding:20px 10px 10px 10px;
+  margin-bottom:10px;
+  line-height:1.2;
+  overflow:hidden;
+  position:relative;
+  z-index:2;
+  transition:0.5s;
+}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;position:relative;z-index:2;}
+button{height:70px;border:none;border-radius:50%;font-size:26px;color:white;cursor:pointer;transition:all 1s;position:relative;}
+button:active{transform:scale(0.9);}
+.num{ background:#333; }
+.func{ background:#a5a5a5; color:black; }
+.op{ background:#ff9500; }
+.zero{grid-column: span 2;border-radius:40px;text-align:left;padding-left:28px;}
+.slide-result{display:block;animation:slideUpText 0.4s forwards;white-space:nowrap;z-index:2;}
+@keyframes slideUpText{0%{transform:translateY(50px);opacity:0;}100%{transform:translateY(0);opacity:1;}}
+.matrix-bg{position:fixed;top:0;left:0;width:100%;height:100%;background:black;overflow:hidden;z-index:1;}
+.matrixText{position:absolute;color:#0f0;font-family:monospace;font-size:18px;white-space:pre;pointer-events:none;}
+</style>
+</head>
+<body>
+
+<div class="matrix-bg" id="matrixBg" style="display:none;"></div>
+
+<div class="calc" id="calcContainer">
+<div id="display"></div>
+<div class="grid" id="buttonsGrid">
+<button class="func" id="clearBtn" onclick="clearAll()">C</button>
+<button class="func" onclick="del()">DEL</button>
+<button class="func">%</button>
+<button class="op" onclick="add('/')">÷</button>
+
+<button class="num" onclick="add('7')">7</button>
+<button class="num" onclick="add('8')">8</button>
+<button class="num" onclick="add('9')">9</button>
+<button class="op" onclick="add('*')">×</button>
+
+<button class="num" onclick="add('4')">4</button>
+<button class="num" onclick="add('5')">5</button>
+<button class="num" onclick="add('6')">6</button>
+<button class="op" onclick="add('-')">−</button>
+
+<button class="num" onclick="add('1')">1</button>
+<button class="num" onclick="add('2')">2</button>
+<button class="num" onclick="add('3')">3</button>
+<button class="op" onclick="add('+')">+</button>
+
+<button class="num zero" onclick="add('0')">0</button>
+<button class="num" onclick="add('.')">.</button>
+<button class="op" onclick="calc()">=</button>
+</div>
+</div>
+
+<script>
+const display = document.getElementById("display");
+const buttonsGrid = document.getElementById("buttonsGrid");
+const clearBtn = document.getElementById("clearBtn");
+const matrixBg = document.getElementById("matrixBg");
+let currentInput = "";
+let isMatrix = false;
+let matrixInterval;
+
+function add(v){ 
+  if(!isMatrix) currentInput += v; 
+  if(!isMatrix) display.textContent = currentInput;
+}
+function del(){ 
+  currentInput = currentInput.slice(0,-1);
+  if(!isMatrix) display.textContent = currentInput;
+}
+
+function calc(){
+  if(!currentInput) return;
+  if(currentInput === "911"){
+    startMatrixMode();
+    currentInput="";
+    return;
+  }
+
+  let resultText="";
+  try {
+    let real = eval(currentInput);
+    let nums = currentInput.split(/[\+\-\*\/]/).map(Number);
+    let isSimple = nums.every(n => !isNaN(n) && n<10);
+    if(isSimple) resultText="BEGO LU";
+    else resultText = real.toString(); // hasil normal
+  } catch(e){ resultText="ERROR"; }
+
+  display.innerHTML=`<span class="slide-result">${resultText}</span>`;
+  currentInput="";
+}
+
+// Matrix + tombol jatuh smooth cinematic
+function startMatrixMode(){
+  isMatrix=true;
+  matrixBg.style.display="block";
+  display.style.color="#0f0";
+  display.innerHTML="";
+
+  Array.from(buttonsGrid.children).forEach(btn=>{
+    if(btn.id!=="clearBtn"){
+      const rect = btn.getBoundingClientRect();
+      const startX = rect.left;
+      const startY = rect.top;
+
+      btn.style.position="fixed";
+      btn.style.top=startY + "px";
+      btn.style.left=startX + "px";
+      btn.style.transition="all 1.2s ease-in-out";
+
+      let endY = window.innerHeight + 50;
+      let randRot = Math.random()*720-360;
+
+      setTimeout(()=>{
+        btn.style.top=endY + "px";
+        btn.style.transform = `rotate(${randRot}deg) scale(0.9)`;
+      },50);
+    }
+  });
+
+  matrixInterval=setInterval(()=>{
+    let span=document.createElement("span");
+    span.className="matrixText";
+    span.style.left=(Math.random()*window.innerWidth)+"px";
+    let lines=[];
+    let totalLines = 1+Math.floor(Math.random()*5);
+    for(let j=0;j<totalLines;j++) lines.push(Math.floor(Math.random()*10));
+    span.textContent = lines.join("\n");
+    span.style.fontSize=(12+Math.random()*20)+"px";
+    span.style.top="-50px";
+    span.style.transition="top 5s linear";
+    matrixBg.appendChild(span);
+    requestAnimationFrame(()=>{span.style.top=(window.innerHeight+50)+"px";});
+    setTimeout(()=>{if(span.parentNode) matrixBg.removeChild(span);},5000);
+  },150);
+}
+
+// Clear → tombol smooth reborn
+function clearAll(){
+  currentInput="";
+  display.textContent="";
+  if(isMatrix){
+    isMatrix=false;
+    matrixBg.style.display="none";
+    clearInterval(matrixInterval);
+    display.style.color="white";
+
+    Array.from(buttonsGrid.children).forEach(btn=>{
+      btn.style.transition="all 0.8s ease-out";
+      btn.style.position="relative";
+      btn.style.top="0";
+      btn.style.left="0";
+      btn.style.transform="rotate(0deg) scale(1)";
+    });
+  }
+}
+</script>
+
+</body>
+</html>
